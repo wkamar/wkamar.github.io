@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Prism Break</title>
+<style>
+html,body,canvas{margin:0;border:0;display:block;width:100%;height:100%;overflow:hidden;background:#071420;touch-action:none;outline:0}
+#loading{position:fixed;inset:0;background:#071420;color:#f5fbff;font:600 20px system-ui;letter-spacing:.02em}
+#loading:not([hidden]){display:grid;place-content:center;text-align:center;gap:20px}
+progress{width:min(66vw,300px);height:8px;accent-color:#4ce4d3}
+
+output { top:auto!important; bottom:calc(2px + env(safe-area-inset-bottom)); padding:2px 6px!important; }
+@media (orientation:landscape) { output { left:auto!important; right:6px; transform:none!important; } }
+</style></head><body>
+<a href="../../index.html" style="position:fixed;z-index:9999;top:10px;left:10px;padding:6px 12px;border-radius:999px;background:rgba(7,20,32,0.82);color:#e2f1ff;border:1px solid rgba(148,187,233,0.35);font:600 12px/1 system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(6px)">&larr; Portfolio</a>
+<canvas id="unity-canvas" tabindex="0" aria-label="Prism Break"></canvas><style>
+#loading{z-index:2}
+#unity-canvas{position:absolute;z-index:1;inset:0;margin:auto;width:min(100%,69vh);height:100%;box-shadow:0 0 0 1px #9dd7ec88,0 0 22px 3px #021426}
+#sky-vault{position:absolute;inset:0;width:100%;height:100%;display:block}
+#atrium{position:fixed;inset:0;pointer-events:none;user-select:none;background:#060e22;overflow:hidden}
+#atrium .wing{position:absolute;top:0;width:calc(50% - 34.5vh);height:100%;overflow:hidden}
+#atrium .wing:first-of-type{left:0}#atrium .wing+ .wing{right:0}
+#atrium svg{width:100%;height:100%}
+#atrium .legend{position:absolute;inset:auto 0 9%;display:flex;align-items:center;justify-content:center;gap:1.1vh;color:#cbdeef;font:600 clamp(11px,1.5vh,20px) system-ui;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 5px #010413}
+#atrium kbd{border:1px solid #8dbed2b0;border-bottom-width:2px;border-radius:5px;padding:.5em .7em;background:#0a1c36de;color:#edfaff;font:600 1em system-ui;letter-spacing:.04em}
+@media (max-aspect-ratio:13/10),(pointer:coarse),(max-height:400px){#atrium .legend{display:none}}
+@media (max-aspect-ratio:69/100){#atrium .wing{display:none}}
+</style>
+<div id="atrium" aria-hidden="true"><canvas id="sky-vault"></canvas><div class="wing"></div><div class="wing"></div></div>
+<script>
+/* Two static observatory windows. All geometry is assembled once, outside the WebGL loop. */
+(()=>{
+const wings=document.querySelectorAll('#atrium .wing');
+// Paint only at initial layout and resize. The upper SVG layer keeps the brasswork crisp.
+const skyCanvas=document.getElementById('sky-vault');
+function paintSky(){
+ const width=skyCanvas.clientWidth,height=skyCanvas.clientHeight;
+ const w=Math.max(0,(width-height*.69)*.5);
+ const ratio=w>0?Math.min(1.5,devicePixelRatio||1,Math.sqrt(3000000/(width*height))):0;
+ skyCanvas.width=Math.max(1,Math.round(width*ratio));
+ skyCanvas.height=Math.max(1,Math.round(height*ratio));
+ if(!w)return;
+ const ctx=skyCanvas.getContext('2d',{alpha:false});
+ ctx.scale(ratio,ratio);
+ for(let i=0;i<2;i++){
+  const x=i?width-w:0;
+  ctx.save();ctx.beginPath();ctx.rect(x,0,w,height);ctx.clip();
+  ctx.translate(x+w*.5,height*.5);
+  const scale=Math.max(w/740,height/1000);
+  ctx.scale(scale,scale);ctx.translate(0,-500);
+  const g=ctx.createLinearGradient(0,0,0,1000);
+  ['#050b20','#101941',i?'#493285':'#18578b',i?'#ed8f95':'#7fe6ee','#132859','#05091a'].forEach((c,n)=>g.addColorStop(n/5,c));
+  ctx.fillStyle=g;ctx.fillRect(-371,0,742,1000);
+  const glow=ctx.createRadialGradient(0,383,0,0,383,385);
+  glow.addColorStop(0,i?'#ffcc9d62':'#a1ffe762');
+  glow.addColorStop(.45,i?'#b18afc21':'#48edff21');
+  glow.addColorStop(1,'#00000000');
+  ctx.fillStyle=glow;ctx.fillRect(-371,0,742,1000);
+  ctx.restore();
+ }
+}
+paintSky();
+window.addEventListener('resize',paintSky);
+for(let i=0;i<2;i++){
+ const id=n=>'atrium'+i+n, ink=n=>'url(#'+id(n)+')';
+ let seed=13857+862*i, rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ const hue=i?'#b18afc':'#48edff', sun=i?'#ffcc9d':'#a1ffe7';
+ const grad=(name,colors,radial=false)=>{
+  const kind=radial?'radialGradient':'linearGradient';
+  return '<'+kind+' id="'+id(name)+'" '+(radial?'':'x2="0" y2="1"')+'>'+colors.map((c,k)=>'<stop offset="'+k/(colors.length-1)+'" stop-color="'+c+'"/>').join('')+'</'+kind+'>'
+ };
+ const path=(d,c,a=1,stroke='none')=>'<path d="'+d+'" fill="'+c+'" opacity="'+a+'" stroke="'+stroke+'"/>';
+ const line=(d,c,a=1)=>path(d,'none',a,c);
+ const disc=(x,y,r,c,a=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" opacity="'+a+'"/>';
+ const ring=(r,c,a=1)=>'<circle cx="0" cy="0" r="'+r+'" fill="none" stroke="'+c+'" opacity="'+a+'"/>';
+ const group=(t,s)=>'<g transform="'+t+'">'+s+'</g>';
+ const star=(x,y,s,c)=>group('translate('+x+' '+y+') scale('+s+')',path('M0 -11L1 -1L8 0L1 1L0 11L-1 1L-8 0L-1 -1Z',c));
+ const frost='#d6f8ff', gold='#f9ce8e';
+ let art='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-370 0 740 1000" preserveAspectRatio="xMidYMid slice"><defs>'+
+ grad('glass',[sun,hue,'#2953af','#211b68','#050c28'])+
+ grad('night',['#121942','#08142c','#040717'])+
+ grad('glow',[sun+'cf',hue+'52',hue+'14',hue+'00'],true)+
+ grad('dark',['#060a2100','#04091a77','#020517f0'])+'</defs>';
+ for(let k=0;k<235;k++){
+  let x=Math.floor(rnd()*730-365),y=Math.floor(rnd()*615);
+  art+=k%19?disc(x,y,(.35+rnd()*.98).toFixed(1),frost,(.23+rnd()*.65).toFixed(2)):star(x,y,(rnd()*.65+.38).toFixed(1),sun)
+ }
+ for(let k=0;k<20;k++){
+  let x=Math.round(rnd()*840-420),y=Math.round(rnd()*340+120);
+  art+=path('M'+x+' '+y+'l-140 530h'+Math.round(rnd()*44+4)+'Z',hue,.058)
+ }
+ // Three ridgelines with fluted towers and illuminated lancets.
+ for(let j=0;j<3;j++){
+  const stone=['#253b74','#152951','#081737'][j],base=605+j*70;
+  let ridge='M-410 1000';
+  for(let x=-405;x<450;x+=24){
+   let y=Math.round(base-65*rnd()-Math.abs(x)*.25);
+   ridge+='L'+x+' '+y;
+   if(rnd()>.66){
+    let h=Math.round(rnd()*95+28), w=Math.round(4+rnd()*8);
+    art+=group('translate('+x+' '+y+')',path('M-'+w+' 60V-'+h+'L0 -'+(h+w*4)+'L'+w+' -'+h+'V60Z',stone)+
+     path('M0 -'+(h+w*4)+'l'+w+' '+w*4+'V45H0Z','#00051b',.31)+line('M-'+(w-1)+' -'+h+'v'+h,hue,.65)+
+     path('M-2 -'+(h-8)+'l2 -5l2 5v13h-4Z',sun,.72))
+   }
+  }
+  art+=path(ridge+'V1000Z',stone,.96,hue+'41')
+ }
+ // Radial brass instrument with an asymmetric crescent and a suspended split jewel.
+ let dial=disc(0,0,228,ink('glow'),.78)+ring(146,hue,.52)+ring(117,gold,.8)+ring(110,gold,.38)+ring(82,frost,.48);
+ for(let n=0;n<48;n++)dial+=group('rotate('+7.5*n+')',line(n%6?'M0 -126V-120':'M0 -160V-116',gold,.85)+(n%6?'':path('M0 -153l5 9l-5 9l-5 -9Z',sun)));
+ dial+=group('rotate('+(i?-28:28)+')','<ellipse rx="187" ry="51" stroke="'+sun+'" fill="none" opacity=".68"/>'+disc(-187,0,5,sun)+disc(187,0,3,gold));
+ if(!i)dial+=path('M20 -72A75 75 0 1 0 70 25A68 68 0 0 1 20 -72',ink('glass'),1,sun)+star(18,-24,2.3,frost)+star(48,8,.8,gold);
+ const shard=(x,y,a,r,opacity)=>'<g opacity="'+opacity+'" transform="translate('+x+' '+y+') rotate('+a+') scale('+r+')">'+
+ path('M0 -101L36 -26L19 52L0 94L-28 35L-37 -24Z',ink('glass'),1,hue)+
+ path('M0 -101L9 -20L-37 -24Z',frost,.67)+path('M-37 -24L9 -20L-28 35Z',hue,.45)+
+ path('M9 -20L36 -26L19 52Z','#0b124d',.6)+path('M0 -101L36 -26L9 -20Z',sun,.26)+
+ path('M-28 35L9 -20L0 94Z','#0a214e',.63)+path('M-28 35L9 -20L-9 47Z',hue,.62)+
+ line('M0 -101L9 -20L0 94M-37 -24L9 -20L36 -26M-28 35L9 -20L19 52',frost,.55)+
+ path('M-37 -24L0 -101L-32 -21Z',frost,.95)+'</g>';
+ if(i)dial+=shard(0,0,7,1,1)+shard(-57,19,-12,.36,.9)+shard(57,-19,18,.28,.85)+star(-32,-30,1.75,frost);
+ else dial+=shard(9,19,12,.41,.95);
+ art+=group('translate(0 364)',dial);
+ for(let d of [-1,1]){
+  let trim=path('M0 0H385V1000H283V353Q280 170 0 48Z',ink('night'))+
+  line('M0 48Q280 170 283 353V930M0 71Q261 184 261 353V780',gold,.66)+
+  line('M0 82Q252 192 252 353V800M0 19Q305 134 307 353V950',hue,.5)+
+  path('M276 347L303 299L329 347V708H276Z',ink('glass'),.45)+
+  path('M276 347L303 299L290 347V708H276Z','#0a1232',.85)+
+  line('M303 299V708M280 352H330',frost,.45)+
+  path('M259 342L277 369L259 403L242 369Z',ink('glass'),.88,gold)+star(259,369,1.2,frost);
+  for(let k=0;k<14;k++)trim+=shard(Math.round(55+rnd()*300),Math.round(724+rnd()*155),Math.round(rnd()*62-21),(.43+rnd()*1.35).toFixed(2),.79);
+  art+=group('scale('+d+' 1)',trim)
+ }
+ art+=path('M-370 630H370V1000H-370Z',ink('dark'))+line('M0 0V177M-90 950H90',gold,.66)+shard(0,107,0,.29,1)+star(0,177,.95,gold)+star(0,950,1,gold);
+ wings[i].innerHTML=art+'</svg><div class="legend">'+(i?'<kbd>Space</kbd> Launch':'<kbd>←</kbd><kbd>→</kbd> Move')+'</div>';
+}
+})();
+</script>
+<div id="loading" role="status">Loading Prism Break<progress max="1" value="0"></progress></div>
+<script src="Build/PrismBreak.loader.js"></script><script>
+(()=>{
+"use strict";
+const canvas=document.querySelector("canvas"),loading=document.querySelector("#loading");
+const key="ocean.PrismBreak.1";
+let data=Object.create(null),persist,paused=false,muted=false,ad=false,outcome=0,ready=false,ctx,tail=0;
+let active=false;
+const deadline=(p,ms)=>new Promise((ok,no)=>{
+  const t=setTimeout(()=>no(Error("timeout")),ms);
+  Promise.resolve(p).then(v=>{clearTimeout(t);ok(v)},e=>{clearTimeout(t);no(e)});
+});
+function mute(){
+  if(ctx) {
+    if(ad||paused||document.hidden||muted)ctx.suspend().catch(()=>{});
+    else ctx.resume().catch(()=>{});
+  }
+}
+function unlock(){
+  try {if(!ctx)ctx=new AudioContext();mute()}catch{}
+  canvas.focus({preventScroll:true});
+}
+for(const name of ["pointerdown","keydown","touchstart"]) window.addEventListener(name,unlock,{capture:true,passive:true});
+document.addEventListener("visibilitychange",mute);
+canvas.oncontextmenu=e=>e.preventDefault();
+function localGet(){try{return localStorage.getItem(key)}catch{return null}}
+function localSave(raw){try{localStorage.setItem(key,raw)}catch{}}
+function setAudio(on){muted=!on;mute()}
+function setPause(p){paused=p;mute()}
+const host={id:0,local:true,
+ init:()=>Promise.resolve(null),
+ ready:()=>{}, start:()=>{}, stop:()=>{},
+ happy:()=>{}, ad:r=>Promise.resolve(!!r)};
+function event(name){
+  try{Promise.resolve(host[name]?.()).catch(()=>{})}catch{}
+}
+async function init(){
+  let raw;
+  try{raw=await deadline(host.init(),4000)}catch{}
+  if(!raw && host.local)raw=localGet();
+  if(raw)try{const d=JSON.parse(raw);if(d&&typeof d==="object"&&!Array.isArray(d))Object.assign(data,d)}catch{persist=null}
+}
+let saving=false,pending;
+async function flush(){
+  if(saving||!persist)return;
+  saving=true;
+  while(pending!=null){
+    const raw=pending;pending=null;
+    try{await deadline(persist(raw),8000)}catch{if(host.local)localSave(raw)}
+  }
+  saving=false;
+}
+async function advert(reward){
+  ad=true;outcome=0;mute();
+  try{const earned=await deadline(host.ad(reward),120000);outcome=reward&&earned===true?1:-1}
+  catch{outcome=-1}
+  finally{ad=false;mute()}
+}
+// Optional, non-interactive timing display. The sample clock is the Unity player loop.
+let gfxKeys=0;
+const badge=document.createElement('output');
+badge.style.cssText='position:fixed;z-index:25;left:50%;transform:translateX(-50%);top:calc(4px + env(safe-area-inset-top));padding:4px 8px;border-radius:5px;background:#051224ea;color:#abfce3;white-space:nowrap;pointer-events:none;font:600 clamp(10px,2.65vw,13px)/1.2 ui-monospace,monospace;font-variant-numeric:tabular-nums';
+badge.hidden=true;badge.setAttribute('aria-hidden','true');document.body.appendChild(badge);
+window.addEventListener('keydown',e=>{
+  if(!ready||ad||paused||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.code==='F2'||e.code==='F3'){
+    e.preventDefault();gfxKeys|=e.code==='F2'?1:2;
+  }
+},true);
+const gfx={tier:2,selected:2,fps:0,ms:0,frames:0};
+const modes=['Low','Balanced','High','Ultra'];
+function density(){
+ const pixels=Math.max(1,canvas.clientWidth*canvas.clientHeight);
+ const dpi=window.devicePixelRatio||1;
+ return Math.min([1,1.5,2,2.75][gfx.tier],dpi*(gfx.tier===3?1.25:1),
+   Math.sqrt([1050000,2250000,4200000,8400000][gfx.tier]/pixels));
+}
+function rescale(){
+ const value=density();
+ config.devicePixelRatio=value;
+ if(window.gameInstance?.Module)window.gameInstance.Module.devicePixelRatio=value;
+}
+window.addEventListener('resize',rescale);
+function graphics(active,selected,counter,fps,ms,dirty){
+ gfx.frames++;
+ if(dirty||gfx.tier!==active||gfx.selected!==selected){
+   gfx.tier=active;gfx.selected=selected;
+   rescale();
+   window.dispatchEvent(new Event('resize'));
+ }
+ if(fps>0){gfx.fps=fps;gfx.ms=ms;}
+ if(counter && (fps||dirty)){
+   badge.textContent=modes[active]+(active!==selected?' ↓':'')+' · '+gfx.fps+' FPS · '+gfx.ms.toFixed(1)+' ms';
+ }
+ badge.hidden=!counter||!ready||ad||paused;
+ const out=gfxKeys;gfxKeys=0;return out;
+}
+
+
+window.OceanPortalBridge={gfx,graphics,
+  read:k=>data[k]??null,
+  write(k,v){
+    if(v==null)delete data[k];else data[k]=v;
+    const raw=JSON.stringify(data);
+    if(host.local)localSave(raw);
+    pending=raw;flush();
+  },
+  get ready(){return ready},get playing(){return active},
+  call(op){
+    switch(op){
+      case 0:return host.id;
+      case 1:if(!ready){ready=true;loading.hidden=true;event("ready")}break;
+      case 2:if(!active){active=true;event("start")}break;
+      case 3:if(active){active=false;event("stop")}break;
+      case 4:event("happy");break;
+      case 5:return ((document.hidden||paused)?1:0)|(muted?2:0);
+      case 6:return outcome;
+      case 7:case 8:if(!ad)advert(op===8);break;
+    }
+    return 0;
+  },
+  pcm(heap,pos,n){
+    if(!ctx||ctx.state!=="running"||ad||muted||paused||document.hidden)return 0;
+    if(!n)return +(tail<ctx.currentTime+.095);
+    const b=ctx.createBuffer(2,n,48000),l=b.getChannelData(0),r=b.getChannelData(1);
+    for(let i=0;i<n;i++){l[i]=heap[pos++];r[i]=heap[pos++]}
+    const src=ctx.createBufferSource();src.buffer=b;src.connect(ctx.destination);
+    tail=Math.max(tail,ctx.currentTime+.008);src.start(tail);tail+=b.duration;
+    return 1;
+  }
+};
+const config={dataUrl:"Build/PrismBreak.data.unityweb",frameworkUrl:"Build/PrismBreak.framework.js.unityweb",codeUrl:"Build/PrismBreak.wasm.unityweb",
+  streamingAssetsUrl:"StreamingAssets",companyName:"Ocean Code Studio",productName:"PrismBreak",productVersion:"1.0",devicePixelRatio:density()};
+event("first");
+init().then(()=>createUnityInstance(canvas,config,p=>document.querySelector("progress").value=p))
+.then(u=>{window.gameInstance=u;rescale();canvas.focus()})
+.catch(e=>{loading.textContent="Unable to load. Refresh to retry.";console.error(e)});
+})();
+</script></body></html>

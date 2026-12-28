@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Skyshield</title>
+<style>
+html,body,canvas{margin:0;border:0;display:block;width:100%;height:100%;overflow:hidden;background:#071420;touch-action:none;outline:0}
+#loading{position:fixed;inset:0;background:#071420;color:#f5fbff;font:600 20px system-ui;letter-spacing:.02em}
+#loading:not([hidden]){display:grid;place-content:center;text-align:center;gap:20px}
+progress{width:min(66vw,300px);height:8px;accent-color:#4ce4d3}
+</style></head><body>
+<a href="../../index.html" style="position:fixed;z-index:9999;top:10px;left:10px;padding:6px 12px;border-radius:999px;background:rgba(7,20,32,0.82);color:#e2f1ff;border:1px solid rgba(148,187,233,0.35);font:600 12px/1 system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(6px)">&larr; Portfolio</a>
+<canvas id="unity-canvas" tabindex="0" aria-label="Skyshield"></canvas>
+<div id="loading" role="status">Loading Skyshield<progress max="1" value="0"></progress></div>
+<script src="Build/Skyshield.loader.js"></script><script>
+(()=>{
+"use strict";
+const canvas=document.querySelector("canvas"),loading=document.querySelector("#loading");
+const key="ocean.Skyshield.1";
+let data=Object.create(null),persist,paused=false,muted=false,ad=false,outcome=0,ready=false,ctx,tail=0;
+let active=false;
+const deadline=(p,ms)=>new Promise((ok,no)=>{
+  const t=setTimeout(()=>no(Error("timeout")),ms);
+  Promise.resolve(p).then(v=>{clearTimeout(t);ok(v)},e=>{clearTimeout(t);no(e)});
+});
+function mute(){
+  if(ctx) {
+    if(ad||paused||document.hidden||muted)ctx.suspend().catch(()=>{});
+    else ctx.resume().catch(()=>{});
+  }
+}
+function unlock(){
+  try {if(!ctx)ctx=new AudioContext();mute()}catch{}
+  canvas.focus({preventScroll:true});
+}
+for(const name of ["pointerdown","keydown","touchstart"]) window.addEventListener(name,unlock,{capture:true,passive:true});
+document.addEventListener("visibilitychange",mute);
+canvas.oncontextmenu=e=>e.preventDefault();
+function localGet(){try{return localStorage.getItem(key)}catch{return null}}
+function localSave(raw){try{localStorage.setItem(key,raw)}catch{}}
+function setAudio(on){muted=!on;mute()}
+function setPause(p){paused=p;mute()}
+const host={id:0,local:true,
+ init:()=>Promise.resolve(null),
+ ready:()=>{}, start:()=>{}, stop:()=>{},
+ happy:()=>{}, ad:r=>Promise.resolve(!!r)};
+function event(name){
+  try{Promise.resolve(host[name]?.()).catch(()=>{})}catch{}
+}
+async function init(){
+  let raw;
+  try{raw=await deadline(host.init(),4000)}catch{}
+  if(!raw && host.local)raw=localGet();
+  if(raw)try{const d=JSON.parse(raw);if(d&&typeof d==="object"&&!Array.isArray(d))Object.assign(data,d)}catch{persist=null}
+}
+let saving=false,pending;
+async function flush(){
+  if(saving||!persist)return;
+  saving=true;
+  while(pending!=null){
+    const raw=pending;pending=null;
+    try{await deadline(persist(raw),8000)}catch{if(host.local)localSave(raw)}
+  }
+  saving=false;
+}
+async function advert(reward){
+  ad=true;outcome=0;mute();
+  try{const earned=await deadline(host.ad(reward),120000);outcome=reward&&earned===true?1:-1}
+  catch{outcome=-1}
+  finally{ad=false;mute()}
+}
+// Optional, non-interactive timing display. The sample clock is the Unity player loop.
+let gfxKeys=0;
+const badge=document.createElement('output');
+badge.style.cssText='position:fixed;z-index:25;left:50%;transform:translateX(-50%);top:calc(4px + env(safe-area-inset-top));padding:4px 8px;border-radius:5px;background:#051224ea;color:#abfce3;white-space:nowrap;pointer-events:none;font:600 clamp(10px,2.65vw,13px)/1.2 ui-monospace,monospace;font-variant-numeric:tabular-nums';
+badge.hidden=true;badge.setAttribute('aria-hidden','true');document.body.appendChild(badge);
+window.addEventListener('keydown',e=>{
+  if(!ready||ad||paused||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.code==='F2'||e.code==='F3'){
+    e.preventDefault();gfxKeys|=e.code==='F2'?1:2;
+  }
+},true);
+const gfx={tier:2,selected:2,fps:0,ms:0,frames:0};
+const modes=['Low','Balanced','High','Ultra'];
+function density(){
+ const pixels=Math.max(1,innerWidth*innerHeight);
+ const dpi=window.devicePixelRatio||1;
+ return Math.min([1,1.5,2,2.75][gfx.tier],dpi*(gfx.tier===3?1.25:1),
+   Math.sqrt([1050000,2250000,4200000,8400000][gfx.tier]/pixels));
+}
+function rescale(){
+ const value=density();
+ config.devicePixelRatio=value;
+ if(window.gameInstance?.Module)window.gameInstance.Module.devicePixelRatio=value;
+}
+window.addEventListener('resize',rescale);
+function graphics(active,selected,counter,fps,ms,dirty){
+ gfx.frames++;
+ if(dirty||gfx.tier!==active||gfx.selected!==selected){
+   gfx.tier=active;gfx.selected=selected;
+   rescale();
+   window.dispatchEvent(new Event('resize'));
+ }
+ if(fps>0){gfx.fps=fps;gfx.ms=ms;}
+ if(counter && (fps||dirty)){
+   badge.textContent=modes[active]+(active!==selected?' ↓':'')+' · '+gfx.fps+' FPS · '+gfx.ms.toFixed(1)+' ms';
+ }
+ badge.hidden=!counter||!ready||ad||paused;
+ const out=gfxKeys;gfxKeys=0;return out;
+}
+
+
+window.OceanPortalBridge={gfx,graphics,
+  read:k=>data[k]??null,
+  write(k,v){
+    if(v==null)delete data[k];else data[k]=v;
+    const raw=JSON.stringify(data);
+    if(host.local)localSave(raw);
+    pending=raw;flush();
+  },
+  get ready(){return ready},get playing(){return active},
+  call(op){
+    switch(op){
+      case 0:return host.id;
+      case 1:if(!ready){ready=true;loading.hidden=true;event("ready")}break;
+      case 2:if(!active){active=true;event("start")}break;
+      case 3:if(active){active=false;event("stop")}break;
+      case 4:event("happy");break;
+      case 5:return ((document.hidden||paused)?1:0)|(muted?2:0);
+      case 6:return outcome;
+      case 7:case 8:if(!ad)advert(op===8);break;
+    }
+    return 0;
+  },
+  pcm(heap,pos,n){
+    if(!ctx||ctx.state!=="running"||ad||muted||paused||document.hidden)return 0;
+    if(!n)return +(tail<ctx.currentTime+.095);
+    const b=ctx.createBuffer(2,n,48000),l=b.getChannelData(0),r=b.getChannelData(1);
+    for(let i=0;i<n;i++){l[i]=heap[pos++];r[i]=heap[pos++]}
+    const src=ctx.createBufferSource();src.buffer=b;src.connect(ctx.destination);
+    tail=Math.max(tail,ctx.currentTime+.008);src.start(tail);tail+=b.duration;
+    return 1;
+  }
+};
+const config={dataUrl:"Build/Skyshield.data.unityweb",frameworkUrl:"Build/Skyshield.framework.js.unityweb",codeUrl:"Build/Skyshield.wasm.unityweb",
+  streamingAssetsUrl:"StreamingAssets",companyName:"Ocean Code Studio",productName:"Skyshield",productVersion:"1.0",devicePixelRatio:density()};
+event("first");
+init().then(()=>createUnityInstance(canvas,config,p=>document.querySelector("progress").value=p))
+.then(u=>{window.gameInstance=u;rescale();canvas.focus()})
+.catch(e=>{loading.textContent="Unable to load. Refresh to retry.";console.error(e)});
+})();
+</script></body></html>

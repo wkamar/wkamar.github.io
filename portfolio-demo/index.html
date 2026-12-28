@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Ocean Code Studio — 4-Game Unity 6 + WebGL Portfolio Acquisition</title>
+  <style>
+    :root {
+      --bg: #07111d;
+      --surface: #0f1d2e;
+      --surface-2: #15273d;
+      --border: rgba(148, 187, 233, 0.16);
+      --text: #edf4fc;
+      --muted: #9eb3cb;
+      --accent: #4ce4d3;
+      --accent-2: #6aa9ff;
+      --gold: #f5c96b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 20% -10%, #122a47 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 36px 20px 72px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 20px; padding-bottom: 28px; border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 8px;
+    }
+    h1 { margin: 0 0 10px; font-size: clamp(26px, 4vw, 40px); line-height: 1.15; letter-spacing: -.02em; }
+    .subtitle { margin: 0; color: var(--muted); max-width: 680px; font-size: 16px; }
+    .price-box {
+      background: linear-gradient(135deg, rgba(76, 228, 211, .14), rgba(106, 169, 255, .12));
+      border: 1px solid rgba(76, 228, 211, .35);
+      border-radius: 16px; padding: 16px 22px; min-width: 245px;
+    }
+    .price-label { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); font-weight: 700; }
+    .price-val { font-size: 32px; font-weight: 800; margin: 2px 0; color: #fff; }
+    .price-sub { font-size: 13px; color: var(--muted); }
+    .highlights {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px; margin: 26px 0 36px;
+    }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .stat strong { display: block; font-size: 18px; color: #fff; margin-bottom: 2px; }
+    .stat span { font-size: 13px; color: var(--muted); }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+      gap: 22px;
+    }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, .28);
+    }
+    .shot-wrap { position: relative; aspect-ratio: 16 / 9; background: #040a12; overflow: hidden; }
+    .shot-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tag {
+      position: absolute; top: 12px; left: 12px;
+      background: rgba(7, 17, 29, .84); color: var(--accent);
+      border: 1px solid rgba(76, 228, 211, .35);
+      font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      padding: 5px 10px; border-radius: 999px;
+    }
+    .size-tag {
+      position: absolute; top: 12px; right: 12px;
+      background: rgba(7, 17, 29, .84); color: var(--gold);
+      border: 1px solid rgba(245, 201, 107, .35);
+      font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+    }
+    .card-body { padding: 20px 22px 22px; display: flex; flex-direction: column; flex: 1; }
+    .card h2 { margin: 0 0 6px; font-size: 22px; color: #fff; }
+    .card p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
+    .specs { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 6px; font-size: 13.5px; color: #d5e3f3; }
+    .specs li::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+    .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 16px; border-radius: 10px; font-weight: 700; font-size: 14px;
+      text-decoration: none; cursor: pointer; transition: transform .12s ease, opacity .12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: .94; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #05111e; }
+    .btn-secondary { background: var(--surface-2); color: #dce9f8; border: 1px solid var(--border); }
+    .section {
+      margin-top: 40px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 26px 28px;
+    }
+    .section h3 { margin: 0 0 12px; font-size: 20px; color: #fff; }
+    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+    .section ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; }
+    .section li { margin-bottom: 6px; }
+    footer {
+      margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px;
+      font-size: 14px; color: var(--muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">Ocean Code Studio · Private Buyer Evaluation</div>
+        <h1>4 Polished Unity 6 Mobile &amp; HTML5 Games</h1>
+        <p class="subtitle">
+          Complete original source code, 100% custom art &amp; audio (zero paid Asset Store dependencies),
+          automated test suites, Android builds, and 16 QA-verified WebGL packages ready for Poki, CrazyGames, MSN Games &amp; YouTube Playables.
+        </p>
+      </div>
+      <div class="price-box">
+        <div class="price-label">Full Portfolio Acquisition</div>
+        <div class="price-val">$4,000 USD</div>
+        <div class="price-sub">All 4 games · Full IP + Source + Builds<br>Also open to individual / HTML5 licensing</div>
+      </div>
+    </header>
+
+    <section class="highlights">
+      <div class="stat"><strong>Unity 6000.3.25f1</strong><span>Modern C# / IL2CPP across all 4 titles</span></div>
+      <div class="stat"><strong>100% Original IP</strong><span>Custom art, music, SFX &amp; shaders — clean rights</span></div>
+      <div class="stat"><strong>16 WebGL ZIPs Ready</strong><span>Poki, CrazyGames, MSN &amp; YouTube SDKs wired</span></div>
+      <div class="stat"><strong>1,890+ Automated Checks</strong><span>Unit, save-integrity &amp; browser QA passing</span></div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div class="shot-wrap">
+          <img src="assets/sudoku.png" alt="Ocean Code Sudoku gameplay screenshot">
+          <span class="tag">Puzzle · Live on Google Play</span>
+          <span class="size-tag">WebGL: 12.0 MB</span>
+        </div>
+        <div class="card-body">
+          <h2>Ocean Code Sudoku</h2>
+          <p>Calm, tactile Sudoku built for long-term retention across 10 difficulty tiers, with offline play, 7 languages, and 4 tactile material themes.</p>
+          <ul class="specs">
+            <li>10 difficulty levels, 10M-puzzle Android library (on-demand Play Asset Delivery) + compact WebGL packs</li>
+            <li>7 languages localized (EN, JA, DE, FR, ES, DA, FI) + Original, Wooden, Metallic &amp; Glazed Ceramic themes</li>
+            <li>Production LevelPlay 9.5 (AdMob + Unity Ads bidding), UMP/COPPA compliance &amp; Google Play Billing Pro IAP</li>
+            <li>712+ EditMode/Core tests passing · Full keyboard, mouse &amp; touch controls</li>
+          </ul>
+          <div class="actions">
+            <a class="btn btn-primary" href="games/sudoku/index.html">&#9654; Play Live Web Demo</a>
+            <a class="btn btn-secondary" href="https://play.google.com/store/apps/details?id=com.oceancodestudio.sudoku" target="_blank" rel="noopener">Google Play Live</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="shot-wrap">
+          <img src="assets/prism-break.png" alt="Prism Break gameplay screenshot">
+          <span class="tag">Arcade · Crystal Brick Breaker</span>
+          <span class="size-tag">WebGL Init: 14.5 MB</span>
+        </div>
+        <div class="card-body">
+          <h2>Prism Break</h2>
+          <p>Luminous crystal brick-breaker blending crisp arcade physics, responsive paddle controls, and adaptive multi-layer musical worlds.</p>
+          <ul class="specs">
+            <li>60 handcrafted levels across 10 distinct crystal worlds with original artwork &amp; 32 adaptive music tracks</li>
+            <li>Clean modular C# architecture (Core / Content / Presentation / Services / Platform)</li>
+            <li>Desktop pointer/keyboard + mobile touch controls; responsive portrait &amp; 16:9 side-art framing</li>
+            <li>Android ad/billing services + all 4 WebGL portal builds verified (12/12 EditMode tests)</li>
+          </ul>
+          <div class="actions">
+            <a class="btn btn-primary" href="games/prism-break/index.html">&#9654; Play Live Web Demo</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="shot-wrap">
+          <img src="assets/orbit-survivor.png" alt="Orbit Survivor gameplay screenshot">
+          <span class="tag">Arcade · Orbital Rescue Shooter</span>
+          <span class="size-tag">WebGL Total: 6.9 MB</span>
+        </div>
+        <div class="card-body">
+          <h2>Orbit Survivor</h2>
+          <p>Ultra-lightweight 3D inertial space-rescue shooter — carve through drifting asteroids, fight raiders, and escort stranded crews home.</p>
+          <ul class="specs">
+            <li>12 sectors, 72 handcrafted missions, 12 bosses, Endless mode &amp; daily challenges</li>
+            <li>102 custom studio-made 3D Blender models + procedural stereo WebAudio score &amp; SFX</li>
+            <li>6.93 MB total WebGL footprint (clears Poki's strict &lt;8 MB ideal load budget!)</li>
+            <li>17/17 EditMode tests passing · Tested at 60/120 Hz on physical Android hardware</li>
+          </ul>
+          <div class="actions">
+            <a class="btn btn-primary" href="games/orbit-survivor/index.html">&#9654; Play Live Web Demo</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="shot-wrap">
+          <img src="assets/skyshield.png" alt="Skyshield gameplay screenshot">
+          <span class="tag">Arcade · City Interception Defense</span>
+          <span class="size-tag">WebGL Init: 10.5 MB</span>
+        </div>
+        <div class="card-body">
+          <h2>Skyshield</h2>
+          <p>Tactical twilight city-defense arcade game — time multi-battery interception fields to trigger cascading mid-air defense combos.</p>
+          <ul class="specs">
+            <li>18 worlds / 165 playable missions, 18 tuned threat families &amp; 72 adaptive regional audio layers</li>
+            <li>100% original studio-crafted art, shaders &amp; audio; closed-alpha tested on Google Play</li>
+            <li>Pointer, keyboard &amp; touch targeting + lazy-loaded WebGL audio (10.5 MB initial load)</li>
+            <li>1,153 save-integrity assertions &amp; 11 .NET test suites passing</li>
+          </ul>
+          <div class="actions">
+            <a class="btn btn-primary" href="games/skyshield/index.html">&#9654; Play Live Web Demo</a>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="section">
+      <h3>What's Included in the $4,000 Full Acquisition</h3>
+      <div class="cols">
+        <div>
+          <ul>
+            <li><strong>100% Exclusive IP &amp; Source Code</strong> for all 4 Unity 6000.3.25f1 projects (full Git history, C# code, Blender/art/audio source assets).</li>
+            <li><strong>Google Play Transfer</strong> for live/configured Android apps (including Ocean Code Sudoku with active Play listing &amp; 10M puzzle packs).</li>
+          </ul>
+        </div>
+        <div>
+          <ul>
+            <li><strong>16 Ready-to-Submit WebGL Portal ZIPs</strong> (4 games &times; Poki, CrazyGames, MSN Games &amp; YouTube Playables) with unified SDK bridge &amp; Incognito-safe storage.</li>
+            <li><strong>Clean Handoff Support</strong> (credential/ID swap documentation, build scripts, and 14 days of email handoff Q&amp;A).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div><strong>Ocean Code Studio</strong> · Wessam Kamar</div>
+      <div>Direct Acquisition &amp; Licensing Inquiries: <a href="mailto:kamarwessam@gmail.com">kamarwessam@gmail.com</a></div>
+    </footer>
+  </div>
+</body>
+</html>
