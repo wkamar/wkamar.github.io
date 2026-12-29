@@ -2,10 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ocean Code Sudoku</title>
 <style>
-html,body,canvas{margin:0;border:0;display:block;width:100%;height:100%;overflow:hidden;background:#071420;touch-action:none;outline:0}
-#loading{position:fixed;inset:0;background:#071420;color:#f5fbff;font:600 20px system-ui;letter-spacing:.02em}
+html,body,canvas{margin:0;border:0;display:block;width:100%;height:100%;overflow:hidden;background:#171311;touch-action:none;outline:0}
+#loading{position:fixed;inset:0;background:#171311;color:#f5fbff;font:600 20px system-ui;letter-spacing:.02em}
 #loading:not([hidden]){display:grid;place-content:center;text-align:center;gap:20px}
-progress{width:min(66vw,300px);height:8px;accent-color:#4ce4d3}
+progress{width:min(66vw,300px);height:8px;accent-color:#d9ae90}
 
 output { top:auto!important; bottom:calc(2px + env(safe-area-inset-bottom)); padding:2px 6px!important; }
 @media (orientation:landscape) { output { left:auto!important; right:6px; transform:none!important; } }
@@ -64,6 +64,7 @@ async function init(){
   try{raw=await deadline(host.init(),4000)}catch{}
   if(!raw && host.local)raw=localGet();
   if(raw)try{const d=JSON.parse(raw);if(d&&typeof d==="object"&&!Array.isArray(d))Object.assign(data,d)}catch{persist=null}
+  if(!data["profile.json"]&&!data["profile.json.bak"])data["profile.json"]="eyJmb3JtYXQiOiJwbGF5c3Vkb2t1LXNhdmUiLCJraW5kIjoicHJvZmlsZSIsInBheWxvYWQiOnsic2V0dGluZ3MiOnsiYm9hcmRTdHlsZSI6MSwiY29sb3JUaGVtZSI6Nywic3VyZmFjZUZpbmlzaCI6MSwidGhlbWUiOjJ9fSwic2hhMjU2IjoiZTk2ZTVhY2FmMjYzMTQ2NWMxMDAyNzdlM2MzNTY5MmVmNGQ0ZmUyYWFhOGNiYWE3NmQ2MGI5MmY5NGJjNmJhNCIsInZlcnNpb24iOjEsIndyaXR0ZW5Vbml4TXMiOjE3NjcwMDAwMDAwMDB9";
 }
 let saving=false,pending;
 async function flush(){
